@@ -1,10 +1,9 @@
 import {
   FREQUENCIES, METHODS, UNITS, appearsOn, computeNext, contactLink, cleanInstagram, daysBetween,
   describeLast, dueDeck, fromCSV, fromVCard, invitedOn, isDate, isDue, makePerson, markInvited,
-  postpone, reminderCalendar, roughSpan, samePerson, splitActivities, toCSV, toDate, today,
+  postpone, roughSpan, samePerson, splitActivities, toCSV, toDate, today,
 } from './core.js';
 import * as db from './db.js';
-import { remindIfNeeded } from './reminder.js';
 
 const screen = document.getElementById('screen');
 const toastBox = document.getElementById('toast');
@@ -12,7 +11,6 @@ const toastBox = document.getElementById('toast');
 let people = [];
 let settings = { ...db.DEFAULTS };
 let keepGoingOn = null; // the day the user chose to continue past their goal
-let registration = null;
 
 // ---------- Small DOM helpers ----------
 
@@ -161,7 +159,7 @@ function renderToday() {
     const next = people.map(appearsOn).filter(Boolean).sort()[0];
     return h('section', { class: 'quiet' },
       h('h1', {}, 'Nobody is due today.'),
-      h('p', {}, next ? `Your next reminder is ${shortDate(next)}. Enjoy your day.` : 'Everyone is paused. You can change that in People.'));
+      h('p', {}, next ? `The next invitation is due ${shortDate(next)}. Enjoy your day.` : 'Everyone is paused. You can change that in People.'));
   }
 
   const person = deck[0];
@@ -507,34 +505,10 @@ function renderSettings() {
   const goal = h('select', { id: 'goal', onchange: () => saveSettings({ goal: Number(goal.value) }) },
     options(Array.from({ length: 10 }, (_, i) => [i + 1, `${i + 1} invitation${i ? 's' : ''}`]), settings.goal));
 
-  const note = h('p', { class: 'hint', role: 'status' });
-  const toggle = h('input', { type: 'checkbox', role: 'switch', id: 'reminder', checked: settings.reminder });
-  toggle.addEventListener('change', async () => {
-    if (toggle.checked) {
-      const problem = await enableReminder();
-      if (problem) { toggle.checked = false; note.textContent = problem; return; }
-    } else await disableReminder();
-    render();
-  });
-  const time = h('input', {
-    type: 'time', id: 'reminder-time', value: settings.reminderTime, required: true,
-    onchange: () => { if (time.value) saveSettings({ reminderTime: time.value }); },
-  });
-  if (settings.reminder) {
-    note.textContent = settings.background
-      ? 'Your browser checks in the background, so the reminder may arrive a little after this time.'
-      : 'This browser can only remind you while Good Company is open. For a reminder that always arrives, add it to your calendar.';
-  }
-
   return h('section', { class: 'settings' },
     h('h1', {}, 'Settings'),
     field('Invite new people', frequency, 'You can change this for each person.'),
     field('Daily goal', goal),
-    h('div', { class: 'group' },
-      h('label', { class: 'switch' }, h('span', {}, 'Daily reminder'), toggle), note,
-      field('Reminder time', time),
-      button('Add reminder to calendar', () => download('good-company-reminder.ics', 'text/calendar',
-        reminderCalendar(settings.reminderTime, location.href.split('#')[0])), { class: 'secondary wide', id: 'calendar' })),
     h('div', { class: 'group' },
       h('h2', {}, 'Your data'),
       h('p', {}, 'Everything stays on this device. Good Company has no accounts and never sends messages for you.'),
@@ -544,29 +518,6 @@ function renderSettings() {
           { class: 'secondary', id: 'export', disabled: !people.length }),
         button('Import CSV', importCSV, { class: 'secondary', id: 'import' })),
       h('p', { class: 'hint' }, 'Photos aren’t included in the CSV.')));
-}
-
-async function enableReminder() {
-  if (!('Notification' in window) || !registration) {
-    return /iPhone|iPad/.test(navigator.userAgent) && !installed()
-      ? 'Add Good Company to your home screen first, then turn this on.'
-      : 'This browser can’t show notifications. You can add the reminder to your calendar instead.';
-  }
-  if (await Notification.requestPermission() !== 'granted') {
-    return 'Notifications are blocked. Allow them for this site in your browser settings, or use your calendar.';
-  }
-  let background = false;
-  try {
-    await registration.periodicSync.register('daily-reminder', { minInterval: 6 * 3600 * 1000 });
-    background = true;
-  } catch { /* unsupported, or the app isn't installed */ }
-  await saveSettings({ reminder: true, background });
-  return '';
-}
-
-async function disableReminder() {
-  await saveSettings({ reminder: false, background: false });
-  await registration?.periodicSync?.unregister('daily-reminder').catch(() => {});
 }
 
 async function importCSV() {
@@ -620,9 +571,6 @@ async function load() {
   [people, settings] = await Promise.all([db.getPeople(), db.getSettings()]);
 }
 
-const remind = () => registration
-  && remindIfNeeded(registration, { alreadyLooking: document.visibilityState === 'visible' }).catch(console.error);
-
 addEventListener('hashchange', render);
 document.addEventListener('visibilitychange', async () => {
   // Pick up a new day, or changes made in another window.
@@ -641,11 +589,4 @@ try {
     h('p', {}, 'Private browsing or strict privacy settings may be blocking it. Try a regular window.')));
 }
 
-if ('serviceWorker' in navigator) {
-  try {
-    await navigator.serviceWorker.register('sw.js', { type: 'module' });
-    registration = await navigator.serviceWorker.ready;
-    remind();
-    setInterval(remind, 60000);
-  } catch (e) { console.warn('Offline use and notifications are unavailable.', e); }
-}
+navigator.serviceWorker?.register('sw.js').catch((e) => console.warn('Offline use is unavailable.', e));

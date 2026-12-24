@@ -18,14 +18,12 @@ On a phone, open the link above and add it to the home screen. Data belongs to t
 
 ## Where things are
 
-- `js/core.js`: dates, scheduling, contact links, CSV, vCard and calendar files
+- `js/core.js`: dates, scheduling, contact links, CSV and vCard files
 - `js/db.js`: on-device storage (IndexedDB)
-- `js/reminder.js`: daily reminder rules, shared by the page and service worker
 - `js/app.js`: screens and interaction
-- `sw.js`: offline cache and background reminder
+- `sw.js`: offline cache
 
 ## Platform limits
 
-- **Daily notification:** without a server, only installed Chromium apps can check in the background, at a time the browser chooses. Elsewhere it appears only while the app is open. Settings offers a daily calendar reminder that works everywhere.
 - **Phone contacts:** the contact picker exists in Chrome on Android. Elsewhere, import a vCard (`.vcf`).
 - **CSV** leaves out photos. Importing over an existing person keeps their photo.

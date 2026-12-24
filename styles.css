@@ -85,7 +85,7 @@ input:not([type=checkbox]), select, textarea {
   border-radius: 14px;
   background: var(--surface);
 }
-input[type=date], input[type=time] { appearance: none; text-align: left; }
+input[type=date] { appearance: none; text-align: left; }
 input::-webkit-date-and-time-value { text-align: left; }
 select {
   appearance: none;
@@ -187,29 +187,6 @@ header { display: flex; align-items: center; justify-content: space-between; mar
 /* Settings */
 .settings { display: flex; flex-direction: column; gap: 22px; }
 .group { display: flex; flex-direction: column; gap: 14px; padding-top: 22px; border-top: 1px solid var(--line); }
-.switch { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 600; cursor: pointer; }
-[role=switch] {
-  appearance: none;
-  position: relative;
-  width: 54px;
-  height: 32px;
-  margin: 0;
-  border: 2px solid var(--ink);
-  border-radius: 99px;
-  cursor: pointer;
-}
-[role=switch]::after {
-  content: "";
-  position: absolute;
-  inset: 4px auto 4px 4px;
-  width: 20px;
-  border-radius: 50%;
-  background: var(--ink);
-  transition: transform .15s;
-}
-[role=switch]:checked { background: var(--action); }
-[role=switch]:checked::after { transform: translateX(22px); background: var(--on-action); }
-
 /* Sheets */
 dialog {
   width: min(460px, 100%);

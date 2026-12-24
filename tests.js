@@ -83,10 +83,5 @@ test('vCards', () => {
   eq(cards.map((x) => [x.name, x.phone]), [['Ada Lovelace', '+1 555 0100'], ['Zoë', '222']]);
   eq([cards[0].photo, cards[0].instagram], ['data:image/jpeg;base64,AAAABB==', 'https://instagram.com/ada']);
 });
-test('calendar reminder repeats daily at the chosen time', () => {
-  const ics = c.reminderCalendar('09:30', 'http://localhost/', new Date(2027, 0, 2, 12));
-  eq([ics.includes('DTSTART:20270102T093000\r\n'), ics.includes('RRULE:FREQ=DAILY')], [true, true]);
-});
-
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 document.getElementById('out').textContent = `${results.length - failed} passed, ${failed} failed\n\n${results.join('\n')}`;

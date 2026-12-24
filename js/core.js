@@ -350,18 +350,3 @@ export function fromVCard(text) {
   }
   return cards;
 }
-
-// ---------- Calendar reminder (.ics) ----------
-
-export function reminderCalendar(time, url, now = new Date()) {
-  const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
-  return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Good Company//EN', 'BEGIN:VEVENT',
-    'UID:daily-reminder@good-company', `DTSTAMP:${stamp}`,
-    `DTSTART:${toISO(now).replaceAll('-', '')}T${time.replace(':', '')}00`, 'DURATION:PT5M',
-    'RRULE:FREQ=DAILY', 'TRANSP:TRANSPARENT', 'SUMMARY:Invite someone',
-    'DESCRIPTION:Open Good Company and extend an invitation.', `URL:${url}`,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Invite someone', 'TRIGGER:PT0M', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR', '',
-  ].join('\r\n');
-}

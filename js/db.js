@@ -1,6 +1,6 @@
-// On-device storage (IndexedDB), shared by the page and the service worker.
+// On-device storage (IndexedDB).
 
-export const DEFAULTS = { frequency: 'bimonthly', goal: 3, reminder: false, reminderTime: '10:00' };
+export const DEFAULTS = { frequency: 'bimonthly', goal: 3 };
 
 let opening;
 function open() {
