@@ -85,6 +85,8 @@ input:not([type=checkbox]), select, textarea {
   border-radius: 14px;
   background: var(--surface);
 }
+input[type=date], input[type=time] { appearance: none; text-align: left; }
+input::-webkit-date-and-time-value { text-align: left; }
 select {
   appearance: none;
   padding-right: 40px;

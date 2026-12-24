@@ -54,10 +54,14 @@ function sheet(label, content, { onclose } = {}) {
   return dialog;
 }
 
+// The input stays in the page until it's used: iOS can discard a detached one
+// while the picker is open, and the chosen file is then silently lost.
 function pickFile(accept) {
+  document.getElementById('file-picker')?.remove();
   return new Promise((resolve) => {
-    const input = h('input', { type: 'file', accept });
-    input.addEventListener('change', () => resolve(input.files[0]));
+    const input = h('input', { type: 'file', accept, id: 'file-picker', hidden: true });
+    input.addEventListener('change', () => { resolve(input.files[0]); input.remove(); });
+    document.body.append(input);
     input.click();
   });
 }
@@ -65,7 +69,18 @@ function pickFile(accept) {
 function download(name, type, text) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   h('a', { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// Phones get the share sheet, which offers "Save to Files"; elsewhere it's a plain download.
+async function exportCSV() {
+  const name = `good-company-${today()}.csv`;
+  const text = toCSV(people);
+  const file = new File([text], name, { type: 'text/csv' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  download(name, 'text/csv;charset=utf-8', text);
 }
 
 // Shrinks any image to a modest JPEG so storage stays small.
@@ -521,7 +536,7 @@ function renderSettings() {
       h('p', {}, 'Everything stays on this device. Good Company has no accounts and never sends messages for you.'),
       !installed() && h('p', {}, 'Browsers can clear data for sites you rarely visit. Add Good Company to your home screen or dock, and export a copy now and then.'),
       h('div', { class: 'inline' },
-        button('Export CSV', () => download(`good-company-${today()}.csv`, 'text/csv;charset=utf-8', toCSV(people)),
+        button('Export CSV', exportCSV,
           { class: 'secondary', id: 'export', disabled: !people.length }),
         button('Import CSV', importCSV, { class: 'secondary', id: 'import' })),
       h('p', { class: 'hint' }, 'Photos aren’t included in the CSV.')));
@@ -573,7 +588,10 @@ async function importCSV() {
     result.badDates > 0 && h('p', {}, `Dates that couldn’t be read and will be left out: ${result.badDates}. Use the form 2027-01-31.`),
     h('div', { class: 'choices' },
       button('Cancel', () => dialog.close(), { class: 'secondary' }),
-      button('Import', async () => { dialog.close(); await save(...changed); toast('Import finished.'); }, { class: 'primary' }))));
+      button('Import', async () => {
+        dialog.close();
+        try { await save(...changed); toast('Import finished.'); } catch { toast('This couldn’t be saved. Your device may be out of storage.'); }
+      }, { class: 'primary' }))));
 }
 
 // ---------- App ----------
