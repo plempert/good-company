@@ -106,10 +106,11 @@ const shortDate = (iso) => toDate(iso).toLocaleDateString(undefined, {
 });
 const weekday = (iso) => toDate(iso).toLocaleDateString(undefined, { weekday: 'long' });
 
+const toneOf = (person) => `tone-${[...person.name].reduce((sum, c) => sum + c.codePointAt(0), 0) % 4}`;
+
 function portrait(person, className) {
   if (person.photo) return h('img', { class: className, src: person.photo, alt: '', draggable: false });
-  const tone = [...person.name].reduce((sum, c) => sum + c.codePointAt(0), 0) % 4;
-  return h('div', { class: `${className} monogram tone-${tone}`, 'aria-hidden': 'true' },
+  return h('div', { class: `${className} monogram ${toneOf(person)}`, 'aria-hidden': 'true' },
     ([...person.name][0] || '?').toUpperCase());
 }
 
@@ -168,19 +169,22 @@ function renderToday() {
   return h('section', { class: 'today' },
     h('h1', { class: 'visually-hidden' }, 'Today'),
     h('p', { class: 'progress' }, `${invited} of ${settings.goal} invitations today`),
-    h('div', { class: 'deck' }, deck.length > 1 && h('div', { class: 'card behind', 'aria-hidden': 'true' }), card),
+    h('div', { class: 'deck' }, deck.length > 1 && h('div', { class: `${cardStyle(deck[1])} behind`, 'aria-hidden': 'true' }), card),
     h('div', { class: 'choices' },
       button('Not now', () => notNow(person, card), { class: 'secondary', id: 'not-now' }),
       button('Invite', () => invite(person), { class: 'primary', id: 'invite' })));
 }
 
+// Without a photo, the words fill a coloured card instead of leaving a gap where a picture would be.
+const cardStyle = (person) => (person.photo ? 'card' : `card words ${toneOf(person)}`);
+
 function personCard(person) {
-  const card = h('article', { class: 'card' },
-    portrait(person, 'photo'),
+  const card = h('article', { class: cardStyle(person) },
+    person.photo && portrait(person, 'photo'),
     h('div', { class: 'about' },
-      h('h2', {}, button(person.name, null, { id: 'card-name', title: 'Edit profile' })),
+      h('h2', { class: person.name.length > 18 ? 'long' : '' }, button(person.name, null, { id: 'card-name', title: 'Edit profile' })),
       h('p', { class: 'since' }, describeLast(person.lastInvite)),
-      person.bio && h('p', { class: 'bio' }, person.bio),
+      person.bio && h('p', { class: person.bio.length > 110 ? 'bio long' : 'bio' }, person.bio),
       person.activities.length > 0 && h('p', { class: 'activities' }, `Might enjoy ${person.activities.join(', ')}`)),
     h('span', { class: 'stamp left', 'aria-hidden': 'true' }, 'Not now'),
     h('span', { class: 'stamp right', 'aria-hidden': 'true' }, 'Invite'));

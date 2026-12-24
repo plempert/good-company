@@ -150,11 +150,26 @@ textarea { resize: vertical; display: block; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 .monogram { display: grid; place-items: center; font-weight: 700; color: #3b1931; }
-.photo.monogram { font-size: 7.5rem; line-height: 1; }
 .tone-0 { background: #ef9f8f; }
 .tone-1 { background: #b9cf8f; }
 .tone-2 { background: #a9c6dd; }
 .tone-3 { background: #dcaed0; }
+
+/* Card without a photo */
+.words { color: #3b1931; --ink: #3b1931; --surface: #fffcf3; }
+.words .about { flex: 1; min-height: 0; padding: 32px 28px 28px; gap: 10px; }
+.words h2 { font-size: 2.75rem; line-height: 1.05; letter-spacing: -.025em; }
+.words .since { color: inherit; margin: 0; }
+.words .bio { margin-top: 18px; font-size: 1.5rem; line-height: 1.35; -webkit-line-clamp: 6; }
+.words .bio.long { font-size: 1.1875rem; line-height: 1.45; -webkit-line-clamp: 9; }
+.words h2.long { font-size: 2rem; }
+.words .activities { flex: none; margin-top: auto; padding-top: 16px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Keep the buttons on screen on short phones; tapping the card shows the full text. */
+@media (max-height: 740px) {
+  .words .bio { font-size: 1.25rem; -webkit-line-clamp: 5; }
+  .words .bio.long { font-size: 1.0625rem; -webkit-line-clamp: 5; }
+  .words .activities { -webkit-line-clamp: 2; }
+}
 
 /* People */
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
