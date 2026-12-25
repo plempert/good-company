@@ -69,6 +69,16 @@ test('CSV round trip', () => {
   const back = c.fromCSV(c.toCSV(people));
   eq(back.people, people); eq([back.unnamed, back.badDates], [0, 0]);
 });
+test('CSV photos', () => {
+  const photo = `data:image/jpeg;base64,${btoa(`\xFF\xD8\xFF\xE0${'photo'.repeat(40000)}\xFF\xD9`)}`;
+  const people = [person({ photo }), person({ name: 'Zoë' })];
+  const csv = c.toCSV(people);
+  const back = c.fromCSV(csv);
+  eq(back.people.map((p) => p.photo === photo), [true, false]); eq(back.badPhotos, 0);
+  const cut = c.fromCSV(csv.replace(photo, photo.slice(0, 32767)));
+  eq([cut.people.length, cut.people[0].photo, cut.badPhotos], [2, '', 1]);
+  eq(c.fromCSV('name,photo\nAda,https://example.com/a.jpg').badPhotos, 1);
+});
 test('CSV from elsewhere', () => {
   const r = c.fromCSV('First Name;Last Name;Phone;last_invitation\r\nAda;Lovelace;+44 1;1/2/2026\r\n;;5;\r\n');
   eq([r.people[0].name, r.people[0].phone, r.unnamed, r.badDates], ['Ada Lovelace', '+441', 1, 1]);

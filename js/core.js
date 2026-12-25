@@ -229,6 +229,7 @@ const COLUMNS = [
   ['telegram', 'telegram'], ['messenger', 'messenger'], ['email', 'email'],
   ['frequency', 'frequency'], ['custom_every', 'customEvery'], ['custom_unit', 'customUnit'],
   ['last_invitation', 'lastInvite'], ['next_invitation', 'nextInvite'], ['postponed_until', 'postponedUntil'],
+  ['photo', 'photo'], // last, because it is very long
 ];
 const ALIASES = {
   full_name: 'name', bio: 'bio', notes: 'bio', interests: 'activities', method: 'method',
@@ -236,6 +237,12 @@ const ALIASES = {
   email_address: 'email', e_mail: 'email', e_mail_1_value: 'email',
   first_name: 'first', given_name: 'first', last_name: 'last', family_name: 'last',
 };
+
+// Whether this is a whole JPEG, as the app stores them. Spreadsheets can cut long cells short.
+export function isPhoto(value) {
+  const data = value.match(/^data:image\/jpeg;base64,(\/9j\/[A-Za-z0-9+/]+={0,2})$/)?.[1];
+  return !!data && data.length % 4 === 0 && atob(data.slice(-8)).endsWith('\xFF\xD9');
+}
 
 export function toCSV(people) {
   const cell = (value) => {
@@ -255,8 +262,11 @@ export function parseRows(text) {
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (quoted) {
-      if (c !== '"') cell += c;
-      else if (src[i + 1] === '"') { cell += '"'; i++; }
+      if (c !== '"') { // take the whole run at once: photos are long
+        const end = src.indexOf('"', i);
+        cell += src.slice(i, end < 0 ? src.length : end);
+        i = end < 0 ? src.length : end - 1;
+      } else if (src[i + 1] === '"') { cell += '"'; i++; }
       else quoted = false;
     } else if (c === '"' && cell === '') quoted = true;
     else if (c === sep) { row.push(cell); cell = ''; }
@@ -269,7 +279,7 @@ export function parseRows(text) {
   return rows.filter((r) => r.some((c) => c.trim()));
 }
 
-// Returns { people, unnamed, badDates }. Throws if there is no usable name column.
+// Returns { people, unnamed, badDates, badPhotos }. Throws if there is no usable name column.
 export function fromCSV(text, defaultFrequency) {
   const [head = [], ...rows] = parseRows(text);
   const keys = head.map((h) => {
@@ -277,7 +287,7 @@ export function fromCSV(text, defaultFrequency) {
     return COLUMNS.find(([column]) => column === slug)?.[1] || ALIASES[slug];
   });
   if (!keys.includes('name') && !keys.includes('first')) throw new Error('This file has no “name” column.');
-  const result = { people: [], unnamed: 0, badDates: 0 };
+  const result = { people: [], unnamed: 0, badDates: 0, badPhotos: 0 };
   for (const row of rows) {
     const raw = {};
     keys.forEach((key, i) => { if (key && !raw[key]) raw[key] = (row[i] || '').trim(); });
@@ -289,6 +299,7 @@ export function fromCSV(text, defaultFrequency) {
     for (const key of ['lastInvite', 'nextInvite', 'postponedUntil']) {
       if (raw[key] && !isDate(raw[key])) result.badDates++;
     }
+    if (raw.photo && !isPhoto(raw.photo)) { raw.photo = ''; result.badPhotos++; }
     result.people.push(makePerson(raw, defaultFrequency));
   }
   return result;

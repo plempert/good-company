@@ -26,4 +26,4 @@ On a phone, open the link above and add it to the home screen. Data belongs to t
 ## Platform limits
 
 - **Phone contacts:** the contact picker exists in Chrome on Android. Elsewhere, import a vCard (`.vcf`).
-- **CSV** leaves out photos. Importing over an existing person keeps their photo.
+- **CSV** includes photos, as text in the last column. A spreadsheet may cut them short when it saves; damaged photos are skipped on import. Importing over an existing person keeps their photo unless the file has one.

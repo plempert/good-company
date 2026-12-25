@@ -395,14 +395,16 @@ function openEditor(existing, { draft = {}, showContactError = false } = {}) {
   const activities = h('input', { type: 'text', value: person.activities.join(', '), placeholder: 'Coffee, hiking, live music' });
 
   const photoBox = h('div', { class: 'photo-edit' });
+  const thumb = () => portrait({ name: name.value, photo }, 'thumb large');
   const drawPhoto = () => photoBox.replaceChildren(
-    portrait({ name: name.value, photo }, 'thumb large'),
+    thumb(),
     button(photo ? 'Change photo' : 'Add photo', async () => {
       const file = await pickFile('image/*');
       try { photo = await shrinkPhoto(file); drawPhoto(); } catch { error.textContent = 'That image couldn’t be opened.'; }
     }, { class: 'plain' }),
     photo ? button('Remove photo', () => { photo = ''; drawPhoto(); }, { class: 'plain' }) : '');
-  name.addEventListener('change', drawPhoto);
+  // Only the picture: replacing the button mid-tap would swallow the tap.
+  name.addEventListener('change', () => photoBox.firstChild.replaceWith(thumb()));
 
   const method = h('select', {}, options(Object.entries(METHODS).map(([k, m]) => [k, m.label]), person.method));
   const address = h('input', { autocapitalize: 'off', autocomplete: 'off', spellcheck: false, id: 'edit-address' });
@@ -517,7 +519,7 @@ function renderSettings() {
         button('Export CSV', exportCSV,
           { class: 'secondary', id: 'export', disabled: !people.length }),
         button('Import CSV', importCSV, { class: 'secondary', id: 'import' })),
-      h('p', { class: 'hint' }, 'Photos aren’t included in the CSV.')));
+      h('p', { class: 'hint' }, 'The CSV includes photos. It isn’t encrypted, so keep it somewhere private.')));
 }
 
 async function importCSV() {
@@ -529,7 +531,7 @@ async function importCSV() {
   let updates = 0;
   for (const person of result.people) {
     const current = people.find((p) => p.id === person.id);
-    if (current) { changed.push({ ...person, photo: current.photo }); updates++; }
+    if (current) { changed.push({ ...person, photo: person.photo || current.photo }); updates++; }
     else if (![...people, ...changed].some((p) => samePerson(p, person))) changed.push(person);
   }
   if (!changed.length) { toast('There’s no one new in that file.'); return; }
@@ -541,6 +543,7 @@ async function importCSV() {
     adds > 0 && updates > 0 && h('p', {}, `${count(updates)} already here will be updated from the file.`),
     result.unnamed > 0 && h('p', {}, `Rows without a name, which will be skipped: ${result.unnamed}.`),
     result.badDates > 0 && h('p', {}, `Dates that couldn’t be read and will be left out: ${result.badDates}. Use the form 2027-01-31.`),
+    result.badPhotos > 0 && h('p', {}, `Photos that couldn’t be read and will be left out: ${result.badPhotos}.`),
     h('div', { class: 'choices' },
       button('Cancel', () => dialog.close(), { class: 'secondary' }),
       button('Import', async () => {
